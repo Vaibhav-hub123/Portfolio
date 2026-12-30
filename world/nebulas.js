@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-const nebulas = [];// stores the nebula in an array
+const nebulas = []; // stores the nebula in an array
 
 // The active theme's glow color, blended into the nebula tint at a low strength.
 // Kept as module-level THREE.Color objects mutated in place (not recreated every
@@ -14,7 +14,9 @@ const TINT_STRENGTH = 0.18; // how much theme color shows through - keep this lo
 // Reading getComputedStyle only here - on the rare theme-change event - instead of
 // every frame is what keeps this free performance-wise.
 window.addEventListener("themechange", () => {
-  const raw = getComputedStyle(document.documentElement).getPropertyValue("--glow-soft").trim();
+  const raw = getComputedStyle(document.documentElement)
+    .getPropertyValue("--glow-soft")
+    .trim();
   const match = raw.match(/rgba?\(([^)]+)\)/);
   if (!match) return;
   const [r, g, b] = match[1].split(",").map((n) => parseFloat(n));
@@ -24,6 +26,15 @@ window.addEventListener("themechange", () => {
 
 export function createNebulas(scene) {
   const nebulaData = [
+    {
+      texture: 1,
+      x: 550,
+      y: 300,
+      z: -1800,
+      size: 3100,
+      rotation: -0.5,
+      opacity: 0.24,
+    },
 
     {
       texture: 2,
@@ -151,10 +162,9 @@ export function createNebulas(scene) {
 
   // adding each nebula with the data provided in the nebulaData with the texures in nebulaTextures
   nebulaData.forEach((data) => {
-    addNebula(scene, nebulaTextures[data.texture], data);// calling the addnebula functions for the nebulas we created or rather put in array
+    addNebula(scene, nebulaTextures[data.texture], data); // calling the addnebula functions for the nebulas we created or rather put in array
   });
 }
-
 
 // adds the nebula to the scene
 function addNebula(scene, texture, options) {
@@ -173,10 +183,10 @@ function addNebula(scene, texture, options) {
     material,
   );
 
-
-  mesh.position.set(options.x, options.y, options.z);// setting the position for the mesh
-  mesh.rotation.z = options.rotation;// setting the rotaion a little bit
-  mesh.userData.baseOpacity = options.opacity;// setting opacity
+  mesh.position.set(options.x, options.y, options.z); // setting the position for the mesh
+  mesh.rotation.z = options.rotation; // setting the rotaion a little bit
+  mesh.userData.baseOpacity = options.opacity * 0.72;
+  mesh.userData.angle = options.rotation; // setting opacity
   mesh.userData.baseX = options.x;
   mesh.userData.baseY = options.y;
   // VISUAL CHANGE: unique-ish per-nebula drift phase/speed/amount so the six of
@@ -186,31 +196,34 @@ function addNebula(scene, texture, options) {
   mesh.userData.driftSpeed = 0.015 + Math.random() * 0.02;
   mesh.userData.driftAmount = 12 + Math.random() * 10;
 
-  scene.add(mesh);//adding the mesh into the scene
-  nebulas.push(mesh);// adding the nebula into the mesh
+  scene.add(mesh); //adding the mesh into the scene
+  nebulas.push(mesh); // adding the nebula into the mesh
 }
 
-
 //animate the nebulas basically
-export function updateNebulas(time, camera) {
+export function updateNebulas(time, camera, dt) {
   // get all the nebulas
   nebulas.forEach((nebula, i) => {
-    nebula.lookAt(camera.position);//make the nebulas look in the direction of the camera otherwise they may look wierd
-    nebula.rotation.z += 0.00003 * (i + 1);// add a little bit of rotation to make it look alive
-    nebula.material.opacity = nebula.userData.baseOpacity + Math.sin(time * 0.2 + i) * 0.01; // changing opacity a little bit
+    nebula.lookAt(camera.position); //make the nebulas look in the direction of the camera otherwise they may look wierd
+    nebula.rotateZ(nebula.userData.angle + time * 0.0004 * (i + 1)); // add a little bit of rotation to make it look alive
+    nebula.material.opacity =
+      nebula.userData.baseOpacity + Math.sin(time * 0.2 + i) * 0.01; // changing opacity a little bit
 
     // VISUAL CHANGE: very slow independent positional drift on top of the rotation
     // above. Amplitude (driftAmount, ~12-22 units) is tiny relative to nebula size
     // (2400-5500) and their distance from origin (~2000+), so it stays "alive" but
     // not something you consciously notice looping.
     const d = nebula.userData;
-    nebula.position.x = d.baseX + Math.sin(time * d.driftSpeed + d.driftPhase) * d.driftAmount;
-    nebula.position.y = d.baseY + Math.cos(time * d.driftSpeed * 0.7 + d.driftPhase) * d.driftAmount * 0.6;
+    nebula.position.x =
+      d.baseX + Math.sin(time * d.driftSpeed + d.driftPhase) * d.driftAmount;
+    nebula.position.y =
+      d.baseY +
+      Math.cos(time * d.driftSpeed * 0.7 + d.driftPhase) * d.driftAmount * 0.6;
 
     // VISUAL CHANGE: ease the nebula's tint toward the active theme's glow color
     // (see themechange listener above) instead of staying pure white always. This
     // is what makes nebulas respect the BLUE/GREEN/RED theme per the brief, without
     // literally tinting the whole plane the theme color.
-    nebula.material.color.lerp(targetTint, 0.01);
+    nebula.material.color.lerp(targetTint, 1 - Math.exp(-dt * 2));
   });
 }

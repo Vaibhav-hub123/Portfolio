@@ -1,19 +1,17 @@
 import * as THREE from "three";
 
-const sweep = document.querySelector(".sweep");
 const dotsSvg = document.querySelector(".radarDots");
 
 const centerX = 100;
 const centerY = 100;
-const glowSpread = 15;
-const SWEEP_OFFSET = 90;
 
 const RADAR_MIN_R = 35;
 const RADAR_MAX_R = 85;
 const DIST_NEAR = 30;
 const DIST_FAR = 150;
 
-let rotationAngle = 0;
+const lastPosition = new THREE.Vector3(Infinity);
+const lastQ = new THREE.Quaternion();
 let planetEntries = [];
 
 const _forward = new THREE.Vector3();
@@ -26,7 +24,22 @@ export function initRadarPlanets(planetData) {
   planetEntries = planetData.map((data) => {
     const el = document.createElementNS("http://www.w3.org/2000/svg", "circle");
     el.setAttribute("class", "scannerDots");
-    el.setAttribute("r", "4");
+    el.setAttribute("r", "7");
+    el.setAttribute("role", "button");
+    el.setAttribute("tabindex", "0");
+    el.setAttribute("aria-label", "Travel to " + data.title);
+    const title = document.createElementNS(el.namespaceURI, "title");
+    title.textContent = data.title;
+    el.append(title);
+    const travel = () =>
+      window.dispatchEvent(new CustomEvent("travel", { detail: data.name }));
+    el.onclick = travel;
+    el.onkeydown = (e) => {
+      if (["Enter", " "].includes(e.key)) {
+        e.preventDefault();
+        travel();
+      }
+    };
     el.setAttribute("cx", centerX);
     el.setAttribute("cy", centerY);
     el.dataset.name = data.name;
@@ -45,6 +58,10 @@ export function initRadarPlanets(planetData) {
 export function updateRadarPlanets(camera) {
   if (!planetEntries.length) return;
 
+  if (camera.position.equals(lastPosition) && camera.quaternion.equals(lastQ))
+    return;
+  lastPosition.copy(camera.position);
+  lastQ.copy(camera.quaternion);
   camera.getWorldDirection(_forward);
   _forward.y = 0;
   _forward.normalize();
@@ -71,28 +88,5 @@ export function updateRadarPlanets(camera) {
 
     p.el.setAttribute("cx", centerX + r * Math.cos(rad));
     p.el.setAttribute("cy", centerY + r * Math.sin(rad));
-    p.el.dataset.angle = (angle + SWEEP_OFFSET) % 360;
   });
 }
-
-function animate() {
-  rotationAngle = (rotationAngle + 1) % 360;
-  sweep.style.transform = `rotate(${rotationAngle}deg)`;
-
-  planetEntries.forEach((p) => {
-    const dotAngle = Number(p.el.dataset.angle ?? 0);
-    let diff = Math.abs(rotationAngle - dotAngle);
-    diff = Math.min(diff, 360 - diff);
-
-    if (diff < glowSpread) {
-      p.el.style.transitionDuration = "0.3s";
-      p.el.setAttribute("opacity", "1");
-    } else {
-      p.el.style.transitionDuration = "1s";
-      p.el.setAttribute("opacity", "0");
-    }
-  });
-
-  requestAnimationFrame(animate);
-}
-animate();

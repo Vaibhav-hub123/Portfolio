@@ -1,100 +1,20 @@
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vaibhav Agrahari — Interactive Developer</title>
-    <link rel="stylesheet" href="/TAb_UI/css_for_panels/origin.css" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Orbitron:wght@400..900&display=swap"
-      rel="stylesheet"
-    />
-  </head>
-  <body>
-    <div class="origin-panel">
-      <!-- Atmosphere: texture, fine grid, vignette, one slow sweep -->
-      <div class="noise"></div>
-      <div class="full-grid"></div>
-      <div class="vignette"></div>
-      <div class="scan-sweep"></div>
-
-      <!-- infoPanel.js toggles `.is-active` for a brief flicker when the panel loads -->
-      <div class="origin-distortion"></div>
-
-      <!-- Frame: corner brackets, hairline border, left ruler, one micro-label -->
-      <div class="hud" aria-hidden="true">
-        <span class="hud-corner tl"></span>
-        <span class="hud-corner tr"></span>
-        <span class="hud-corner bl"></span>
-        <span class="hud-corner br"></span>
-        <span class="hud-ruler"></span>
-        <span class="hud-label">Crafting interactive experiences</span>
-      </div>
-
-      <div class="status-cluster reveal-late" style="--i: 0">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span class="status-text">AVAILABLE FOR WORK</span>
-      </div>
-
-      <div class="content">
-        <div class="profile">
-          <div class="intro">
-            <div class="intro-container">
-              <div class="text1">Hello</div>
-              <h1 class="text2">
-                <span class="white">I'm</span>
-                <span class="name">Vaibhav Agrahari</span>
-              </h1>
-
-              <p class="text3">
-                <span>I'm a developer who enjoys building </span>
-                <span>interactive experiences at the intersection </span>
-                <span>of design and technology. I work with modern </span>
-                <span>web technologies, animation, and real-time 3D </span>
-                <span>to create interfaces that are both visually </span>
-                <span>engaging and technically driven.</span>
-              </p>
-
-              <ul class="focus-tags" aria-label="Areas of focus">
-                <li class="focus-tag reveal-late" style="--i: 1">Interactive Web</li>
-                <li class="focus-tag reveal-late" style="--i: 2">Real-Time 3D</li>
-                <li class="focus-tag reveal-late" style="--i: 3">Design-Driven Dev</li>
-              </ul>
-
-              <!-- Placeholder destinations — point these at your actual work/contact sections -->
-              <div class="intro-actions">
-                <a class="hud-btn hud-btn--primary reveal-late" style="--i: 4" href="#work">
-                  View Work
-                  <svg class="chev" viewBox="0 0 14 12" width="14" height="12" aria-hidden="true"><path d="M1 1l5 5-5 5M8 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
-                </a>
-                <a class="hud-btn hud-btn--ghost reveal-late" style="--i: 5" href="#contact">
-                  Get In Touch
-                  <svg class="chev" viewBox="0 0 14 12" width="14" height="12" aria-hidden="true"><path d="M1 1l5 5-5 5M8 1l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.6" /></svg>
-                </a>
-              </div>
-            </div>
-          </div>
-
-          <div class="photo-container">
-            <div class="photo-frame">
-              <div class="photo-box">
-                <div class="grid"></div>
-                <img
-                  class="photo"
-                  src="assets/MyPhoto/blue.png"
-                  alt="Portrait of Vaibhav Agrahari"
-                />
-                <img class="photo1" src="assets/MyPhoto/blue.png" alt="" aria-hidden="true" />
-                <div class="scan-line"></div>
-                <span class="photo-meta" aria-hidden="true">Developer</span>
-                <span class="photo-name" aria-hidden="true">Vaibhav Agrahari</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+<article class="bio">
+  <div>
+    <small>KIET · Computer science</small>
+    <h2>Hi, I’m Vaibhav.</h2>
+    <p>
+      I started by making games. Now I build full-stack apps and 3D interfaces,
+      and I’m exploring where AI helps people make decisions.
+    </p>
+    <p>
+      Try the Mission Registry to see how I turned a room photo into a design
+      brief, or how this portfolio flies between worlds.
+    </p>
+    <div class="actions">
+      <a class="primary" href="#projects">View Projects →</a
+      ><a href="https://github.com/Vaibhav-hub123">GitHub ↗</a
+      ><a href="#contact">Contact</a>
     </div>
-  </body>
-</html>
+  </div>
+  <img class="photo" src="assets/MyPhoto/blue.png" alt="Vaibhav Agrahari" />
+</article>

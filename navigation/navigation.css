@@ -1,345 +1,129 @@
-#navigatorHUD {
-  pointer-events: auto;
+.planet-gauge {
   position: relative;
-  transform:translateX(-50%);
-  left: 50%;
-  top: 52px; 
-  width:750px;
-  height:auto;
-
-  aspect-ratio:750/180;
-
-  z-index:1000;
+  width: min(54vw, 780px);
+  margin: auto;
+  isolation: isolate;
 }
-
-#navigatorConnector {
+footer .radar {
   position: absolute;
-  inset: 0;
+  bottom: 0;
 }
-
+.modes,
+.gauge-stops {
+  justify-content: center;
+}
+.modes {
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.modes button {
+  font-size: 10px;
+  color: var(--muted);
+  padding: 9px 12px;
+}
+.modes [aria-pressed="true"] {
+  color: var(--primary);
+  box-shadow: inset 0 -1px var(--primary);
+}
+.gauge-stops {
+  background: #081323da;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.gauge-stops button {
+  flex: 1;
+  height: 56px;
+  font: 600 clamp(12px, 1vw, 16px) var(--hud);
+  text-transform: capitalize;
+  letter-spacing: 0.03em;
+  outline-offset: -4px;
+}
+.gauge-stops button + button {
+  border-left: 1px solid var(--line);
+}
+.gauge-stops button:hover,
+.active {
+  color: var(--primary);
+  background: var(--glass);
+}
+em {
+  margin-right: 10px;
+  font: 12px var(--mono);
+}
 #navigatorSVG {
+  position: absolute;
   width: 100%;
-  height: 100%;
-}
-
-#navigatorLabels {
-  position: absolute;
-  inset: 0;
-}
-
-.header {
-  position: absolute;
-  left:37%;
-  top:28%;
-  display: flex;
-  gap:clamp(70px,9vw,140px);
-
-  color: var(--primary);
-  letter-spacing: 6px;
-  font-size:clamp(10px,0.8vw,14px);
-  font-family: Orbitron, sans-serif;
-  text-shadow: 0 0 8px var(--glow-soft);
-}
-.header span {
-  cursor: pointer;
-}
-
-.menu {
-  position: absolute;
-  left:35%;
-  top:58%;
-  gap:clamp(28px,3vw,55px);
-  display: flex;
+  height: clamp(26px, 4.2vh, 54px);
+  top: 100%;
+  left: 0;
   pointer-events: none;
-}
-
-.navItem {
-  pointer-events: auto;
-  cursor: pointer;
-  color: var(--primary);
-  letter-spacing:clamp(2px,.25vw,4px);
-  font-size:clamp(11px,.9vw,15px);
-
-  font-family: Orbitron, sans-serif;
-  opacity: 0;
-  transform: translateY(10px);
-  text-shadow: 0 0 6px var(--glow-soft);
-  transition:
-    opacity 0.35s,
-    transform 0.25s,
-    color 0.25s,
-    text-shadow 0.25s;
-}
-.navItem:hover {
-  color: var(--white);
-  transform: translateY(-3px);
-  text-shadow:
-    0 0 10px var(--glow-medium),
-    0 0 22px var(--glow-soft);
-}
-.navItem.active {
-  color: var(--white);
-  text-shadow:
-    0 0 10px var(--glow-strong),
-    0 0 26px var(--glow-medium),
-    0 0 44px var(--glow-soft);
-}
-
-
-#connector path {
   fill: none;
-  stroke: var(--primary);
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.4;
-  transition: 0.35s;
+  overflow: visible;
 }
-#connector path.active {
-  opacity: 1;
-  filter: drop-shadow(0 0 6px var(--glow-strong))
-    drop-shadow(0 0 16px var(--glow-medium))
-    drop-shadow(0 0 32px var(--glow-medium));
-}
-
-#connectorGlow path {
-  fill: none;
-  stroke: var(--primary);
-  stroke-width: 9;
-  opacity: 0.85;
-  filter: blur(5px) drop-shadow(0 0 14px var(--glow-medium));
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-#connectorGlow2 path {
-  fill: none;
-  stroke: url(#beamGradient);
-  stroke-width: 7;
-  opacity: 0.65;
-  filter: blur(2px) drop-shadow(0 0 10px var(--glow-strong));
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-#connectorCore path {
-  fill: none;
-  stroke: var(--white);
-  stroke-width: 2.4;
-  opacity: 0.9;
-  filter: drop-shadow(0 0 6px var(--glow-soft));
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-#decorGroup1 line,
-#decorGroup2 line,
-#decorGroup3 line {
-  stroke: var(--primary);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  opacity: 0.8;
-  filter: drop-shadow(0 0 4px var(--glow-soft));
-  transition:
-    opacity 0.25s,
-    filter 0.25s,
-    stroke 0.25s;
-}
-
-.decorActive line {
-  opacity: 1;
-  stroke: var(--white);
-  filter: drop-shadow(0 0 6px var(--white))
-    drop-shadow(0 0 16px var(--glow-strong))
-    drop-shadow(0 0 34px var(--primary))
-    drop-shadow(0 0 54px var(--glow-strong));
-  animation: dashFlash 0.45s ease forwards;
-}
-
-@keyframes dashFlash {
-  0% {
-    opacity: 0.8;
-    stroke: var(--primary);
-    filter: drop-shadow(0 0 4px var(--glow-soft));
-  }
-
-  30% {
-    opacity: 1;
-    stroke: var(--white);
-    filter: drop-shadow(0 0 8px var(--white))
-      drop-shadow(0 0 20px var(--glow-strong))
-      drop-shadow(0 0 38px var(--primary));
-  }
-
-  100% {
-    opacity: 1;
-    stroke: var(--white);
-    filter: drop-shadow(0 0 6px var(--glow-medium))
-      drop-shadow(0 0 20px var(--glow-strong));
-  }
-}
-
-.dash {
-  stroke: var(--primary);
-  stroke-width: 2.5;
-}
-
-.dash.active {
-  stroke: var(--white);
-  filter: drop-shadow(0 0 6px var(--white))
-    drop-shadow(0 0 16px var(--glow-strong))
-    drop-shadow(0 0 36px var(--primary))
-    drop-shadow(0 0 60px var(--glow-strong));
-}
-
-@keyframes dashEnergy {
-  0% {
-    stroke: var(--primary);
-    opacity: 0.85;
-    filter: drop-shadow(0 0 4px var(--glow-soft));
-  }
-
-  50% {
-    stroke: var(--white);
-    opacity: 1;
-    filter: drop-shadow(0 0 8px var(--white))
-      drop-shadow(0 0 18px var(--glow-strong))
-      drop-shadow(0 0 36px var(--primary))
-      drop-shadow(0 0 60px var(--glow-strong));
-  }
-
-  100% {
-    stroke: var(--primary);
-    opacity: 0.85;
-    filter: drop-shadow(0 0 4px var(--glow-soft));
-  }
-}
-
+#connector,
+.dash,
 #terminalOuter {
-  fill: none;
   stroke: var(--primary);
-  stroke-width: 2;
-  filter: drop-shadow(0 0 8px var(--glow-medium));
+  opacity: 0.48;
+  stroke-width: 3;
 }
-
+#connectorGlow,
+#connectorGlow2 {
+  stroke: var(--primary);
+  stroke-width: 8;
+  filter: blur(4px);
+}
+#connectorCore {
+  stroke: white;
+  stroke-width: 4;
+}
+#energyPulse,
 #terminalInner {
-  fill: var(--white);
-  filter: drop-shadow(0 0 10px var(--glow-strong));
+  fill: white;
+  filter: drop-shadow(0 0 4px var(--primary));
 }
-
-#energyPulse {
-  fill: var(--white);
-  filter: drop-shadow(0 0 8px var(--white))
-    drop-shadow(0 0 18px var(--glow-strong))
-    drop-shadow(0 0 34px var(--primary))
-    drop-shadow(0 0 56px var(--glow-strong));
-  opacity: 0;
-}
-
 #flowPulse {
-  stroke: var(--white);
-  stroke-width: 3.5;
-  stroke-linecap: round;
-  opacity: 0;
-  filter: drop-shadow(0 0 6px var(--white))
-    drop-shadow(0 0 16px var(--glow-strong))
-    drop-shadow(0 0 30px var(--primary))
-    drop-shadow(0 0 60px var(--glow-strong));
-  animation: flowPulseGlow 0.8s ease-in-out infinite;
+  display: none;
 }
-
-#flowPulse.flow-hidden {
-  animation: none;
-  opacity: 0;
-}
-
-@keyframes flowPulseGlow {
-  0%,
-  100% {
-    opacity: 0.75;
-    filter: drop-shadow(0 0 5px var(--white))
-      drop-shadow(0 0 12px var(--glow-medium))
-      drop-shadow(0 0 24px var(--primary))
-      drop-shadow(0 0 44px var(--glow-medium));
+@media (max-width: 1000px) {
+  .planet-gauge {
+    width: 63vw;
   }
-
-  50% {
-    opacity: 1;
-    filter: drop-shadow(0 0 8px var(--white))
-      drop-shadow(0 0 20px var(--glow-strong))
-      drop-shadow(0 0 40px var(--primary))
-      drop-shadow(0 0 70px var(--glow-strong));
+  em {
+    display: none;
   }
 }
-
-@keyframes terminalFlash {
-  0% {
-    transform: scale(1);
-    filter: drop-shadow(0 0 4px var(--white));
+@media (max-width: 760px) {
+  .planet-gauge {
+    width: 100%;
   }
-
-  50% {
-    transform: scale(1.6);
-    filter: drop-shadow(0 0 10px var(--white))
-      drop-shadow(0 0 24px var(--glow-strong))
-      drop-shadow(0 0 44px var(--primary));
+  .gauge-stops button {
+    font-size: 11px;
+    height: 46px;
   }
-
-  100% {
-    transform: scale(1);
-    filter: drop-shadow(0 0 4px var(--glow-soft));
+  .modes button {
+    font-size: 9px;
+  }
+  .modes {
+    gap: 4px;
+    margin: 0;
+  }
+  #navigatorSVG {
+    height: 2.2dvh;
   }
 }
-
-/* 
-@media (max-width:1400px){
-
-    #navigatorHUD{
-
-        width:650px;
-
-    }
-
+@media (max-height: 560px) and (orientation: landscape) {
+  .gauge-stops button {
+    height: 34px;
+  }
+  .modes {
+    margin: 0;
+  }
+  .modes button {
+    padding: 5px;
+  }
+  #navigatorSVG {
+    display: none;
+  }
 }
-@media (max-width:1100px){
-
-    #navigatorHUD{
-
-        width:560px;
-
-    }
-
-    .header{
-
-        gap:95px;
-
-    }
-
-    .menu{
-
-        gap:38px;
-
-    }
-
-}
-@media (max-width:850px){
-
-    #navigatorHUD{
-
-        width:480px;
-
-    }
-
-    .header{
-
-        font-size:11px;
-
-    }
-
-    .navItem{
-
-        font-size:12px;
-
-    }
-
-} */

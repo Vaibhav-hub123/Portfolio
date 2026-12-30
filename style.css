@@ -1,40 +1,278 @@
+@font-face {
+  font-family: Orbitron;
+  src: url(assets/orbitron.woff2) format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --primary: #68e4ff;
+  --ink: #f1f7ff;
+  --muted: #afc0d6;
+  --line: #aecfff38;
+  --surface: rgba(7, 16, 31, 0.97);
+  --shadow: 0 22px 80px #0009;
+  --hud: Orbitron, Arial, sans-serif;
+  --mono: Consolas, monospace;
+  --gap: clamp(16px, 2vw, 32px);
+  --ease: 180ms ease;
+  --edge: clamp(22px, 5vw, 110px);
+}
+* {
+  box-sizing: border-box;
+}
 body {
   margin: 0;
+  background: #040a15;
+  color: var(--ink);
+  font:
+    16px/1.55 "Segoe UI",
+    Arial,
+    sans-serif;
+  height: 100dvh;
   overflow: hidden;
-  background: black;
-  color: white;
 }
-#planetHUD {
+button,
+select,
+a {
+  color: inherit;
+  font: inherit;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: none;
+}
+button,
+a {
+  transition:
+    color var(--ease),
+    background var(--ease),
+    border-color var(--ease);
+}
+button:hover,
+a:hover,
+h1 span,
+b,
+small,
+em,
+[aria-current="page"] {
+  color: var(--primary);
+}
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+[hidden],
+body:not(.intro) #identity,
+body:not(.intro) #marker,
+.intro #route,
+.offline .sceneControl,
+.quick .sceneControl,
+.quick #identity,
+.quick #universe {
+  display: none !important;
+}
+#universe,
+#universe:after {
   position: fixed;
-  width: 260px;
-  height: 260px;
-  left: 0;
-  top: 0;
-  transform: translate(-50%, -50%);
-  opacity: 0;
-  transition: 0.2s;
-  z-index: 200;
+  inset: 0;
 }
-.system-cursor {
-    position: absolute;
-
-    color: var(--primary);
-
-    font-family: "Courier New", monospace;
-    font-size: 14px;
-    font-weight: bold;
-
-    pointer-events: none;
-
-    opacity: 0;
-
-    transition:
-        top 0.6s cubic-bezier(.16, 1, .3, 1),
-        left 0.6s cubic-bezier(.16, 1, .3, 1);
-
-    text-shadow:
-        0 0 5px var(--primary),
-        0 0 10px var(--primary);
-
-    z-index: 100;
+#universe {
+  background: radial-gradient(circle at 70% 42%, #143557, transparent 42%);
+}
+#universe:after {
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(
+    0deg,
+    #020713e0,
+    transparent 26%,
+    transparent 80%,
+    #020713b5
+  );
+}
+.intro #universe:after {
+  background:
+    linear-gradient(90deg, #020713e8, #02071375 38%, transparent 63%),
+    linear-gradient(
+      0deg,
+      #020713ed,
+      transparent 28%,
+      transparent 82%,
+      #020713c9
+    );
+}
+canvas {
+  touch-action: none;
+  display: block;
+  cursor: grab;
+}
+#identity {
+  position: absolute;
+  left: 9%;
+  top: 46%;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+small,
+em,
+output,
+#marker,
+.modes button,
+#panelTitle {
+  font: 600 11px/1.5 var(--hud);
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+small {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  letter-spacing: 0.22em;
+}
+small:before {
+  content: "";
+  width: 35px;
+  height: 1px;
+  background: var(--primary);
+}
+h1 {
+  font: 750 clamp(52px, min(6.1vw, 10.5vh), 126px)/1.06 var(--hud);
+  letter-spacing: -0.045em;
+  margin: 22px 0;
+}
+p {
+  color: var(--muted);
+  margin: 12px 0 22px;
+}
+#identity p {
+  font-size: clamp(16px, 1.3vw, 22px);
+  max-width: min(39vw, 43ch);
+  text-wrap: pretty;
+}
+.actions,
+.tools,
+.modes,
+.gauge-stops,
+header,
+.actions a,
+.actions button {
+  display: flex;
+  align-items: center;
+}
+.actions {
+  gap: 12px;
+  flex-wrap: wrap;
+  pointer-events: auto;
+}
+.actions a,
+.actions button,
+.retry {
+  gap: 16px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #0b1727bd;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 13px 19px;
+  justify-content: center;
+}
+.actions .primary {
+  color: #041120;
+  background: var(--primary);
+  border-color: transparent;
+}
+.actions .primary:hover {
+  background: white;
+}
+.primary b {
+  color: inherit;
+}
+.actions a:hover {
+  border-color: var(--primary);
+}
+.still *,
+.still *:before,
+.still *:after {
+  animation: none !important;
+  transition: none !important;
+}
+noscript,
+#notice {
+  position: absolute;
+  top: 12%;
+  left: 5%;
+  color: var(--primary);
+}
+@media (max-width: 1000px) {
+  #identity {
+    left: 5%;
+  }
+  .actions a,
+  .actions button {
+    padding: 12px;
+    gap: 9px;
+  }
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  #identity {
+    left: 6%;
+    right: 6%;
+    top: 45%;
+    transform: none;
+  }
+  h1 {
+    font-size: clamp(34px, min(11vw, 6.4dvh), 68px);
+    margin: 10px 0;
+  }
+  #identity p {
+    max-width: 100%;
+    font-size: clamp(14px, 1.9dvh, 18px);
+    margin: 6px 0 14px;
+  }
+  small {
+    font-size: 9px;
+  }
+  .actions {
+    gap: 8px;
+  }
+  .actions a,
+  .actions button {
+    font-size: 13px;
+    padding: 11px;
+  }
+  .intro #universe:after {
+    background: linear-gradient(
+      0deg,
+      #030a16 0%,
+      #030a1699 46%,
+      transparent 65%
+    );
+  }
+}
+@media (max-height: 560px) and (orientation: landscape) {
+  h1 {
+    font-size: 9vh;
+    margin: 6px 0;
+  }
+  #identity p {
+    font-size: 13px;
+    margin: 5px 0;
+  }
+  #identity {
+    top: 45%;
+  }
+  .actions a,
+  .actions button {
+    padding: 7px;
+    font-size: 12px;
+  }
+  small {
+    display: none;
+  }
+}
+button,
+a {
+  touch-action: manipulation;
 }

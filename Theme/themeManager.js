@@ -1,9 +1,10 @@
+let currentTheme = "blue";
 const themes = {
   blue: {
-    primary: "#00d8ff",
+    primary: "#68e4ff",
     secondary: "#0077ff", // keep if you still want it for something separate; not used below
     white: "#ffffff",
-    
+
     glass: "rgba(0,180,220,.08)",
     border: "rgba(0,221,255,.35)",
 
@@ -19,14 +20,13 @@ const themes = {
     blueMedium: "rgba(0,200,240,.30)",
     blueStrong: "rgba(0,200,240,.45)",
     photo: "assets/MyPhoto/blue.png",
-
   },
 
   green: {
-    primary: "#00ff99",
+    primary: "#65f4bb",
     secondary: "#00cc77",
     white: "#ffffff",
-     
+
     glass: "rgba(0,255,140,.08)",
     border: "rgba(0,255,140,.35)",
 
@@ -42,13 +42,12 @@ const themes = {
     blueMedium: "rgba(0,200,120,.30)",
     blueStrong: "rgba(0,200,120,.45)",
     photo: "assets/MyPhoto/green.png",
-
   },
   red: {
-    primary: "#ff5b5b",
+    primary: "#ff917f",
     secondary: "#ff2f2f",
     white: "#ffffff",
-   
+
     glass: "rgba(255,70,70,.08)",
     border: "rgba(255,90,90,.35)",
 
@@ -64,13 +63,13 @@ const themes = {
     blueMedium: "rgba(255,40,40,.35)",
     blueStrong: "rgba(255,40,40,.50)",
     photo: "assets/MyPhoto/red.png",
-
   },
 };
 
 export function applyTheme(name) {
   const theme = themes[name];
-  if (!theme) return;
+  if (!Object.hasOwn(themes, name)) return;
+  currentTheme = name;
   const root = document.documentElement;
   root.style.setProperty("--primary", theme.primary);
   root.style.setProperty("--secondary", theme.secondary);
@@ -87,7 +86,7 @@ export function applyTheme(name) {
   root.style.setProperty("--blue-medium", theme.blueMedium);
   root.style.setProperty("--blue-strong", theme.blueStrong);
   updatePhotos(theme);
-
+  window.dispatchEvent(new CustomEvent("themechange", { detail: name }));
 }
 
 function updatePhotos(theme) {
@@ -103,6 +102,5 @@ export function syncPhotoTheme() {
 export function getCurrentTheme() {
   return currentTheme;
 }
-
 
 export { themes };

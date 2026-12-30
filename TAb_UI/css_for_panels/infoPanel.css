@@ -1,146 +1,163 @@
-.info-panel {
-  position: fixed;
-
-  left: 10%;
-  top: 150px;
-  /* Wider, and the height now follows the content (capped to the viewport)
-     so a hero that fits never shows a scrollbar. */
-  width: min(92vw, 1080px);
-  height: auto;
-  max-height: calc(100vh - 174px);
+dialog {
+  color: var(--ink);
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  width: min(1040px, 92vw);
+  height: min(850px, 89dvh);
+  max-height: 100dvh;
+  max-width: 100vw;
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transition:
+    opacity var(--ease),
+    display var(--ease) allow-discrete,
+    overlay var(--ease) allow-discrete;
+}
+dialog[open] {
   display: flex;
   flex-direction: column;
-
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  overflow: hidden;
-
-  transform: scale(0.97) translateY(10px);
-  transform-origin: top center;
-
-  box-shadow:
-    0 24px 60px rgba(0, 4, 12, 0.55),
-    0 0 30px var(--blue-soft);
-
-  transition:
-    opacity 0.3s var(--ease-premium, cubic-bezier(0.22, 1, 0.36, 1)),
-    transform 0.35s var(--ease-premium, cubic-bezier(0.22, 1, 0.36, 1)),
-    visibility 0.35s;
-
-  z-index: 1000000;
-}
-.info-panel.open {
   opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: scale(1) translateY(0);
 }
-.info-panel.dragging {
-  transition: none;
-  cursor: grabbing;
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+  }
 }
-
-.info-panel-header {
-  flex: 0 0 52px;
-  height: 52px;
-
+dialog::backdrop {
+  background: #01071694;
+}
+.info-panel-header,
+#shortcuts {
   display: flex;
-
-  justify-content: space-between;
-
   align-items: center;
-
-  padding: 0 18px;
-
-  cursor: grab;
-
-  background: linear-gradient(
-    90deg,
-    var(--panel-left),
-    var(--panel-middle),
-    var(--panel-right)
-  );
-  backdrop-filter: blur(22px);
-  border-bottom: 1px solid var(--border);
-  box-shadow:
-    0 0 14px var(--glow-soft),
-    inset 0 0 16px rgba(0, 221, 255, 0.06);
+  border-bottom: 1px solid var(--line);
+  padding: 0 var(--gap);
+  flex-shrink: 0;
 }
-.info-panel.dragging .info-panel-header {
-  cursor: grabbing;
+.info-panel-header {
+  justify-content: space-between;
+  background: var(--glass);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+  height: 58px;
 }
-
-.info-panel-title {
-  font-size: 18px;
-
-  font-weight: 600;
-
-  letter-spacing: 2px;
-
+.info-panel-header button {
+  font-size: 28px;
+  width: 40px;
+}
+#panelTitle {
   color: var(--primary);
+  font-size: 13px;
+}
+#shortcuts {
+  gap: var(--gap);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 14px;
+}
+#shortcuts a {
+  padding: 12px 0;
 }
 .info-panel-body {
-  box-sizing: border-box;
-
-  flex: 1 1 auto;
-  min-height: 0;
-
-  overflow-y: auto;
-
-  padding: 30px;
-
-  font-size: 16px;
-  color: rgba(230, 245, 255, 0.85);
-  line-height: 1.8;
-  background: rgba(0, 10, 20, 0.55);
-
-  /* Only appears as a fallback on very short screens */
-  scrollbar-width: thin;
+  overflow: auto;
+  overscroll-behavior: contain;
   scrollbar-color: var(--border) transparent;
+  padding: var(--gap);
+  outline-offset: -4px;
+  flex: 1;
 }
-/* The hero draws its own frame edge-to-edge, so drop the body padding for it */
-.info-panel-body:has(.origin-panel) {
-  padding: 0;
+.info-panel-body p {
+  max-width: 72ch;
+  line-height: 1.7;
 }
-.info-panel-close {
-  width: 34px;
-  height: 34px;
-  border: none;
-  border-radius: 50%;
-  background: transparent;
+.info-panel-body p a,
+#help a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
   color: var(--primary);
-  cursor: pointer;
-  font-size: 22px;
-  transition: background 0.2s, transform 0.2s;
 }
-
-.info-panel-close:hover {
-  background: rgba(0, 221, 255, 0.1);
-
-  transform: scale(1.1);
+h2 {
+  font: 650 clamp(26px, 3.1vw, 46px)/1.18 var(--hud);
+  margin: 14px 0 22px;
+  letter-spacing: -0.03em;
 }
-.info-panel-close:active {
-  transform: scale(0.95);
+h3 {
+  margin: 18px 0 6px;
+  font-size: 18px;
 }
-.info-panel-close:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+.bio,
+.columns,
+.registry,
+.atlas {
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: 1fr 1fr;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .info-panel {
-    transition: opacity 0.2s linear, visibility 0.2s linear;
-    transform: none !important;
+.registry,
+.atlas {
+  grid-template-columns: minmax(225px, 29%) 1fr;
+}
+@media (max-width: 760px) {
+  dialog {
+    border: none;
+    border-radius: 0;
+    width: 100%;
+    height: 100dvh;
   }
-  .info-panel.open {
-    transform: none;
+  .info-panel-header {
+    cursor: default;
   }
-  .info-panel-close:hover,
-  .info-panel-close:active {
-    transform: none;
+  #shortcuts {
+    justify-content: space-between;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .bio,
+  .columns,
+  .atlas,
+  .registry {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .photo {
+    order: -1;
+    max-height: 27dvh;
+  }
+  #orbit {
+    height: 116px;
+    width: 230px;
+    margin: 0 auto 14px;
+  }
+  #missions,
+  #disciplines {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  #missions button,
+  #disciplines button {
+    padding: 9px 6px;
+    font-size: 14px;
+  }
+  #filters button {
+    padding: 7px 9px;
+    font-size: 12px;
+  }
+  #filters {
+    gap: 4px;
+    margin-bottom: 14px;
+  }
+  #detail img {
+    max-height: 165px;
+  }
+  #detail h2 {
+    font-size: 26px;
+  }
+  .globe {
+    width: 82px;
+    height: 82px;
   }
 }

@@ -56,8 +56,6 @@ export function createAmbientDetails(scene) {
   addComet(scene, createMeteorTrack({ nearby: true }));
   addComet(scene, createMeteorTrack());
   addComet(scene, createMeteorTrack());
-
-  loadMeteorModel();
 }
 
 function createMeteorTrack({ nearby = false } = {}) {
@@ -95,12 +93,22 @@ function createMeteorTrack({ nearby = false } = {}) {
       : (-halfHeight - center.y) / -travelDirection.y,
   );
   const margin = Math.min(halfWidth, halfHeight) * 0.2;
-  const start = center.clone().addScaledVector(travelDirection, -negativeEdge - margin);
-  const end = center.clone().addScaledVector(travelDirection, positiveEdge + margin);
+  const start = center
+    .clone()
+    .addScaledVector(travelDirection, -negativeEdge - margin);
+  const end = center
+    .clone()
+    .addScaledVector(travelDirection, positiveEdge + margin);
   const span = start.distanceTo(end);
-  const curveNormal = new THREE.Vector3(-travelDirection.y, travelDirection.x, 0);
+  const curveNormal = new THREE.Vector3(
+    -travelDirection.y,
+    travelDirection.x,
+    0,
+  );
   if (Math.random() < 0.5) curveNormal.negate();
-  const control = center.clone().addScaledVector(curveNormal, span * (0.025 + Math.random() * 0.045));
+  const control = center
+    .clone()
+    .addScaledVector(curveNormal, span * (0.025 + Math.random() * 0.045));
 
   return {
     start,
@@ -123,17 +131,20 @@ function createMeteorTrack({ nearby = false } = {}) {
   };
 }
 
-function addComet(scene, {
-  start,
-  control,
-  end,
-  period,
-  phase,
-  activeFraction,
-  meteorScale,
-  spinRate,
-  spinPhase,
-}) {
+function addComet(
+  scene,
+  {
+    start,
+    control,
+    end,
+    period,
+    phase,
+    activeFraction,
+    meteorScale,
+    spinRate,
+    spinPhase,
+  },
+) {
   const group = new THREE.Group();
   group.visible = false;
   scene.add(group);
@@ -153,7 +164,10 @@ function addComet(scene, {
   });
 }
 
-function loadMeteorModel() {
+let requested = false;
+export function loadMeteorModel() {
+  if (requested) return;
+  requested = true;
   meteorLoader.load(
     "assets/comet/meteor.glb",
     (gltf) => {
@@ -173,34 +187,50 @@ function loadMeteorModel() {
       });
     },
     undefined,
-    (error) => console.error("Could not load comet model", error),
+    () => {
+      /* The dust field remains available without the optional meteor. */
+    },
   );
 }
 
-export function updateAmbientDetails(time) {
+export function updateAmbientDetails(time, full) {
   motes.forEach((dust, index) => {
     dust.rotation.y = time * 0.0015;
     dust.rotation.x = Math.sin(time * 0.08) * 0.025;
     dust.material.opacity = 0.29 + Math.sin(time * 0.65 + index) * 0.05;
   });
 
-  comets.forEach(({ group, curve, point, period, phase, activeFraction, direction, meteor, spinRate, spinPhase }) => {
-    const progress = (time / period + phase) % 1;
-    const active = progress < activeFraction;
-    group.visible = active && Boolean(meteor);
-    if (!active || !meteor) return;
+  comets.forEach(
+    ({
+      group,
+      curve,
+      point,
+      period,
+      phase,
+      activeFraction,
+      direction,
+      meteor,
+      spinRate,
+      spinPhase,
+    }) => {
+      const progress = (time / period + phase) % 1;
+      const active = full && progress < activeFraction;
+      group.visible = active && Boolean(meteor);
+      if (!active || !meteor) return;
 
-    const travel = progress / activeFraction;
-    curve.getPointAt(travel, point);
-    curve.getTangentAt(travel, direction).normalize();
-    group.position.copy(point);
-    group.quaternion.setFromUnitVectors(cometForward, direction);
+      const travel = progress / activeFraction;
+      curve.getPointAt(travel, point);
+      curve.getTangentAt(travel, direction).normalize();
+      group.position.copy(point);
+      group.scale.setScalar(Math.min(1, travel * 9, (1 - travel) * 9));
+      group.quaternion.setFromUnitVectors(cometForward, direction);
 
-    // Let the rock turn slowly as it crosses the scene.
-    meteor.rotation.set(
-      spinPhase.x + time * spinRate.x,
-      spinPhase.y + time * spinRate.y,
-      spinPhase.z + time * spinRate.z,
-    );
-  });
+      // Let the rock turn slowly as it crosses the scene.
+      meteor.rotation.set(
+        spinPhase.x + time * spinRate.x,
+        spinPhase.y + time * spinRate.y,
+        spinPhase.z + time * spinRate.z,
+      );
+    },
+  );
 }
