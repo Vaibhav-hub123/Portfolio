@@ -139,6 +139,8 @@ footer > * {
 .sweep {
   background: conic-gradient(transparent 75%, var(--border), transparent 100%);
   animation: sweep 7s linear infinite;
+  transform-origin: center;
+  will-change: transform;
 }
 @keyframes sweep {
   to {

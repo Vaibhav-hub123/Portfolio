@@ -3,7 +3,8 @@ const path = document.querySelector("#pulsePath"),
   pulse = document.querySelector("#energyPulse");
 const stops = [...document.querySelectorAll("[data-planet]")];
 const length = path.getTotalLength();
-let distance = 0,
+let destination = 0,
+  distance = 0,
   frame,
   mode = "travel";
 mask.style.strokeDasharray = length;
@@ -14,17 +15,25 @@ export function highlight(name) {
   const end = [310, 500, 686, length][index] || 0,
     start = distance,
     now = performance.now();
+  if (destination === end) return;
+  destination = end;
   cancelAnimationFrame(frame);
   function move(time) {
     const t = document.documentElement.classList.contains("still")
       ? 1
-      : Math.min(1, (time - now) / 580);
-    distance = start + (end - start) * (1 - (1 - t) ** 3);
+      : Math.max(
+          0,
+          Math.min(
+            1,
+            (time - now) / (230 + (310 * Math.abs(end - start)) / length),
+          ),
+        );
+    distance = start + (end - start) * (t * t * (3 - 2 * t));
     mask.style.strokeDashoffset = length - distance;
     const point = path.getPointAtLength(distance);
     pulse.setAttribute("cx", point.x);
     pulse.setAttribute("cy", point.y);
-    pulse.style.opacity = t < 1 ? 1 : 0;
+    pulse.style.opacity = Math.min(1, t * 8, (1 - t) * 8);
     if (t < 1) frame = requestAnimationFrame(move);
   }
   frame = requestAnimationFrame(move);

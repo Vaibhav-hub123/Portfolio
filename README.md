@@ -17,13 +17,17 @@ The shell loads local ES modules and Orbitron. Only the immersive renderer impor
 
 ## Flight controls
 
+- Guided Journey opens by default. Scroll, swipe vertically, use the arrow or Page keys, or choose a chapter in the navigator. Home and End select Origin and Skills. On smaller screens, scroll the chapter content to its edge before the next gesture. Left and right arrows always change chapters.
+- Share a camera composition using `#journey/origin`, `#journey/about`, `#journey/projects` or `#journey/skills`. The header switches between Guided Journey and Free Exploration. The following flight controls apply in Free Exploration.
 - Drag horizontally, scroll, or hold A/D or the left/right arrows. Tap a world or a radar dot to travel.
 - Select Look to turn, Travel to fly and open the panel, or Open info to skip the flight. Select a destination after the mode. The VA mark resets the view.
 - Escape closes the dialog or cancels travel. Panels can be dragged by the header above 760 CSS pixels. Use the gear for theme, graphics, motion and assistant controls.
-- Share `#quick`, `#origin`, `#about`, `#projects`, `#projects/SpaceSense`, `#skills` or `#contact`. Opening a hash directly skips scene initialization. Closing Quick Access returns to the introduction.
+- Quick Access links include `#quick`, `#origin`, `#about`, `#projects`, `#projects/SpaceSense`, `#skills` and `#contact`. Opening one directly skips scene initialization. Closing Quick Access restores the previous view or starts at Origin on a fresh visit.
 
 ## Architecture
 
+- `navigation/journey.js` maps gestures to chapter hashes. `navigation/content.js` builds foreground sections from the About fragment and project registry. Add a concise `summary` and screenshot to feature a project.
+- `main_Logic/director.js` defines composition and lens parameters. The existing interactions controller gives its update step to the director during guided travel and mode changes. The director derives camera distance from the requested screen radius and follows a cubic Bézier curve. Adjust foreground alignment in `journey.css` alongside these shot settings.
 - `main_Logic/shell.js` handles hashes and display controls and lazily imports `script.js`. The latter owns the render loop, the planet catalog and the scene lifecycle. Background tabs and Quick Access suspend rendering.
 - `main_Logic/interactions.js` manages IDLE → ROTATING → WAITING → TRAVELLING → FOCUSED → RETURNING → IDLE. Look returns directly from ROTATING to IDLE. During travel a new destination queues a single latest intent through RETURNING. The shell observes flight events. Radar, navigator and assistant never write camera transforms.
 - The canvas uses pointer capture and ray tests against four approximate sphere bounds. The detector uses the projected center and radius. The ring edges of Skills are decorative. Radar positions update on camera movement.

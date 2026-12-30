@@ -64,7 +64,7 @@ em,
   outline-offset: 3px;
 }
 [hidden],
-body:not(.intro) #identity,
+body:not(.guided):not(.intro) #identity,
 body:not(.intro) #marker,
 .intro #route,
 .offline .sceneControl,

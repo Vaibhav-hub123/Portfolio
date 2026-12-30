@@ -3,7 +3,7 @@ import * as THREE from "three";
 const planetRadius = 4.5;
 const mapSkills = ["JAVASCRIPT", "THREE.JS", "HTML", "CSS", "GODOT", "UNREAL"];
 
-export function createSkillsPlanet(scene, data) {
+export function createSkillsPlanet(scene, data, globe) {
   const planet = new THREE.Group();
   planet.position.set(...data.position);
   planet.userData = { ...data };
@@ -18,7 +18,7 @@ export function createSkillsPlanet(scene, data) {
   const spinGroup = new THREE.Group();
   tiltAxis.add(spinGroup);
 
-  const surface = new THREE.Mesh(
+  const surface = globe ?? new THREE.Mesh(
     new THREE.SphereGeometry(planetRadius, 64, 48),
     new THREE.MeshStandardMaterial({
       map: createSurfaceMap(),
@@ -38,9 +38,10 @@ export function createSkillsPlanet(scene, data) {
       opacity: 0.9,
       side: THREE.DoubleSide,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: globe ? THREE.NormalBlending : THREE.AdditiveBlending,
     }),
   );
+  if (globe) equatorialMap.renderOrder = 3;
   spinGroup.add(equatorialMap);
 
   const rings = new THREE.Group();
@@ -48,6 +49,28 @@ export function createSkillsPlanet(scene, data) {
   rings.add(makeRing(6.3, 7.35, "#8b8bff", 0.42));
   rings.add(makeRing(7.55, 8.5, "#4eaaff", 0.56));
   rings.add(makeRing(8.7, 8.9, "#b4f6ff", 0.65));
+  if (globe) {
+    // Resolve fine radial dust lanes with a mipmapped strip shared by the rings.
+    const pixels = new Uint8Array(512 * 4);
+    for (let i = 0; i < 512; i++) {
+      const dust = .64 + .14 * Math.sin(i * .052) + .12 * Math.sin(i * .29) + .08 * Math.sin(i * 1.48);
+      pixels.set([255, 255, 255, 255 * dust * Math.min(1, i / 14, (511 - i) / 14)], i * 4);
+    }
+    const lanes = new THREE.DataTexture(pixels, 512, 1);
+    lanes.minFilter = THREE.LinearMipmapLinearFilter;
+    lanes.magFilter = THREE.LinearFilter;
+    lanes.generateMipmaps = true;
+    lanes.needsUpdate = true;
+    for (const ring of rings.children) {
+      const { position, uv } = ring.geometry.attributes;
+      for (let i = 0; i < uv.count; i++) {
+        const radius = Math.hypot(position.getX(i), position.getY(i));
+        uv.setXY(i, (radius - 5.5) / 3.4, .5);
+      }
+      ring.material.map = lanes;
+      ring.renderOrder = 4;
+    }
+  }
   tiltAxis.add(rings);
   planet.userData.spinGroup = spinGroup;
   planet.userData.ringGroup = rings;

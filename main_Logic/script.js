@@ -6,9 +6,10 @@ import {
   loadMeteorModel,
 } from "../world/ambient.js";
 import { createPlanet } from "../world/planets.js";
+import { createProceduralPlanet, planetPresets } from "../world/proceduralPlanet.js";
 import { createSkillsPlanet } from "../world/skillsPlanet.js";
 import { setupInteractions } from "./interactions.js";
-import { initHUD } from "../Detector/Detector.js";
+import { createDetector } from "../Detector/Detector.js";
 import { createNebulas, updateNebulas } from "../world/nebulas.js";
 import { initRadarPlanets, updateRadarPlanets } from "../scanner/scanner.js";
 
@@ -66,7 +67,7 @@ export function startScene(onLoss) {
     "Space view. Drag to rotate or select a planet to travel.",
   );
   document.querySelector("#universe").append(canvas);
-  initHUD();
+  const detector = createDetector(camera, canvas);
   initRadarPlanets(planetData);
   const stars = [
     createStars(scene, 8500, 0.8, 1.6, 0xcadfff),
@@ -81,20 +82,39 @@ export function startScene(onLoss) {
   const rim = new THREE.DirectionalLight(0x72baff, 2.6);
   rim.position.set(4, 2, -7);
   scene.add(sun, rim, new THREE.HemisphereLight(0xc3dcff, 0x30477d, 0.68));
+  const worlds = [];
+  const params = new URLSearchParams(location.search);
   const planets = planetData.map((data) => {
     const root = new THREE.Group();
     root.position.set(...data.position);
     root.userData = { ...data };
     scene.add(root);
-    if (data.procedural)
-      createSkillsPlanet(root, { ...data, position: [0, 0, 0] });
-    else
+    const legacy = params.has("legacyPlanets") ||
+      (data.name === "origin" && params.has("legacyOrigin"));
+    if (legacy) {
+      if (data.procedural) {
+        detector.register(root, createSkillsPlanet(root, { ...data, position: [0, 0, 0] }));
+        return root;
+      }
       createPlanet(root, data.model, data.size, 0, 0, 0, (model) => {
+        detector.register(root, model);
         if (data.name === "origin") document.body.classList.add("loaded");
       });
+    } else {
+      const world = createProceduralPlanet({ ...planetPresets[data.name], radius: data.size });
+      worlds.push(world);
+      if (data.name === "skills") {
+        // Preserve the tilted spin axis, sector labels and ring-inclusive bounds.
+        detector.register(root, createSkillsPlanet(root, { ...data, position: [0, 0, 0] }, world.group));
+      } else {
+        root.add(world.group);
+        detector.register(root, world.surface);
+      }
+      if (data.name === "origin") document.body.classList.add("loaded");
+    }
     return root;
   });
-  const flight = setupInteractions(camera, canvas, planets);
+  const flight = setupInteractions(camera, canvas, planets, detector);
   let quality = "auto",
     ratio = 1,
     full = true,
@@ -102,8 +122,7 @@ export function startScene(onLoss) {
     time = 0,
     frame = 0,
     lost = false,
-    slow = 0,
-    previousIntro = -1;
+    slow = 0;
   function resize() {
     const w = innerWidth,
       h = innerHeight;
@@ -118,46 +137,23 @@ export function startScene(onLoss) {
     );
     renderer.setPixelRatio(ratio);
     renderer.setSize(w, h);
-    previousIntro = -1;
+    flight.resize();
     camera.updateProjectionMatrix();
     stars[0].geometry.setDrawRange(0, full ? 8500 : 4300);
+    for (const world of worlds) world.setQuality(full && w > 760);
   }
   window.addEventListener("resize", resize);
   resize();
-  let intro = 1;
   function draw(now) {
-    const dt = previous ? Math.min(0.1, (now - previous) / 1000) : 0;
+    const dt = previous
+      ? THREE.MathUtils.clamp((now - previous) / 1000, 0, 0.075)
+      : 0;
     previous = now;
     const still = document.documentElement.classList.contains("still");
-    const target = document.body.classList.contains("intro") ? 1 : 0;
-    intro = still ? target : THREE.MathUtils.damp(intro, target, 9, dt);
-    if (Math.abs(intro - target) < 0.001) intro = target;
-    const portrait = innerWidth <= 760 && innerHeight > innerWidth;
-    const w = innerWidth,
-      h = innerHeight;
-    const zoom = portrait
-      ? Math.min(1, (w / h) * 1.26)
-      : Math.min(1, (w / h) * 0.72);
-    if (previousIntro !== intro) {
-      previousIntro = intro;
-      if (intro) {
-        camera.zoom = 1 + (zoom - 1) * intro;
-        camera.setViewOffset(
-          w,
-          h,
-          -w * (portrait ? 0 : 0.216) * intro,
-          h * (portrait ? 0.238 : 0.032) * intro,
-          w,
-          h,
-        );
-      } else if (camera.view?.enabled) {
-        camera.zoom = 1;
-        camera.clearViewOffset();
-      }
-    }
     flight.update(dt, still);
     if (!still) {
       time += dt;
+      for (const world of worlds) world.update(dt);
       if (full && time > 6) loadMeteorModel();
       stars.forEach((field, i) => {
         field.rotation.y = time * (i + 1) * 0.00049;
@@ -172,9 +168,12 @@ export function startScene(onLoss) {
         if (ringGroup) ringGroup.rotation.y += spin * 0.12;
       });
     }
+    camera.updateMatrixWorld();
+    const free = !document.body.classList.contains("guided");
+    if (free) detector.update(flight.canHover());
     updateNebulas(time, camera, dt);
     updateAmbientDetails(time, full && !still);
-    updateRadarPlanets(camera);
+    if (free) updateRadarPlanets(camera);
     renderer.render(scene, camera);
     if (quality === "auto" && ratio > 0.75) {
       slow = dt > 0.033 ? slow + 1 : 0;

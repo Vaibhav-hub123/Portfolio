@@ -2,6 +2,7 @@ export const projects = [
   {
     id: "SpaceSense",
     name: "SpaceSense",
+    summary: "Plan a room with AI photo edits and an interactive 3D designer.",
     category: "Web",
     status: "Hackathon prototype",
     image: "spacesense.jpg",
@@ -17,6 +18,7 @@ export const projects = [
   {
     id: "Portfolio",
     name: "Space Portfolio",
+    summary: "Explore my work in a real-time solar system with a custom flight camera.",
     category: "Web",
     status: "Interactive build",
     image: "portfolio.jpg",
@@ -59,6 +61,7 @@ export const projects = [
   {
     id: "geonerds",
     name: "GeoNerds",
+    summary: "A team-built map game about linking neighboring countries.",
     category: "Games",
     status: "Team game",
     source: false,

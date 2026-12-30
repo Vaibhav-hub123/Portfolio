@@ -38,6 +38,54 @@ async function run() {
     assert.equal(await page.locator("canvas").count(), 0);
     await page.keyboard.press("Escape");
     await page.waitForSelector(".loaded");
+    const arrived = (chapter) =>
+      page.waitForSelector(
+        `body.guided.loaded[data-chapter="${chapter}"]:not(.moving)`,
+      );
+    await arrived("origin");
+    // A burst of wheel events represents a single gesture.
+    await page.evaluate(() => {
+      for (let i = 0; i < 20; i++)
+        document.body.dispatchEvent(
+          new WheelEvent("wheel", { deltaY: 9, bubbles: true }),
+        );
+    });
+    await arrived("about");
+    await page.waitForSelector("#shot-about h2");
+    await page.mouse.wheel(0, -100);
+    await arrived("origin");
+    await page.goBack();
+    await arrived("about");
+    await page.goForward();
+    await arrived("origin");
+    await page.keyboard.press("End");
+    await page.waitForSelector("body.moving");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await click("[data-planet=projects]");
+    await arrived("projects");
+    await page.mouse.move(175, 320);
+    await page.mouse.wheel(0, 280);
+    await page.waitForFunction(
+      () => document.querySelector("#shot-projects").scrollTop > 0,
+    );
+    assert.equal(new URL(page.url()).hash, "#journey/projects");
+    await click(".links a");
+    await page.waitForSelector("#detail");
+    await page.keyboard.press("Escape");
+    await arrived("projects");
+    await click("#settings");
+    await page.check("#motion");
+    await click("#settings");
+    await page.keyboard.press("ArrowRight");
+    await arrived("skills");
+    await page.keyboard.press("Home");
+    await arrived("origin");
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await click("#settings");
+    await page.uncheck("#motion");
+    await click("#settings");
+    await click("#switchMode");
+    await page.waitForSelector("body:not(.guided):not(.moving)");
     await page.evaluate(() => {
       window.states = [];
       window.addEventListener("flight", (e) =>

@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="TAb_UI/css_for_panels/projects.css" />
     <link rel="stylesheet" href="TAb_UI/css_for_panels/skills.css" />
     <link rel="stylesheet" href="TAb_UI/css_for_panels/infoPanel.css" />
+    <link rel="stylesheet" href="journey.css" />
     <script type="importmap">
       {
         "imports": {
@@ -40,13 +41,14 @@
       }
     </script>
   </head>
-  <body class="intro">
+  <body class="intro guided" data-chapter="origin">
     <div id="universe"></div>
     <header>
       <button id="home" aria-label="Return to start">
         <img src="assets/mark.svg" alt="" /> <span>Vaibhav Agrahari</span>
       </button>
       <div class="tools">
+        <button id="switchMode" aria-label="Switch to Free Exploration">Free Exploration</button>
         <a href="#quick" class="quickLink">⌘ &nbsp; Quick Access</a
         ><a href="#contact">Contact</a>
         <button
@@ -87,9 +89,10 @@
       </p>
       <div class="actions">
         <button class="primary" id="explore">Explore Portfolio <b>↗</b></button
-        ><a href="#projects">View Projects <b>→</b></a>
+        ><a href="#journey/projects">View Projects <b>→</b></a>
       </div>
     </main>
+    <div id="chapters"></div>
     <button id="marker" class="sceneControl" aria-label="Travel to Origin">
       <i></i>01 &nbsp; Origin
     </button>
@@ -98,145 +101,22 @@
       ><button id="return">↶ Return</button>
     </div>
     <div id="notice" role="status"></div>
-    <div id="planetHUD" aria-hidden="true">
-      <svg id="hud" viewBox="0 0 800 800">
-        <defs>
-          <filter id="glow">
-            <feGaussianBlur stdDeviation="4" result="blur" />
-
-            <feMerge>
-              <feMergeNode in="blur" />
-
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-
-        <!-- ========================= -->
-        <!-- OUTER RING -->
-        <!-- ========================= -->
-
-        <g id="outerRing" filter="url(#glow)">
-          <circle id="outerCircle" cx="400" cy="400" r="250" />
+    <div id="planetHUD" aria-hidden="true" hidden>
+      <svg id="hud" viewBox="0 0 200 200">
+        <circle id="outerCircle" cx="100" cy="100" r="100" pathLength="1" />
+        <g id="outerRing">
+          <circle cx="100" cy="100" r="100" pathLength="360" stroke-dasharray="12 18" />
         </g>
-
-        <!-- ========================= -->
-        <!-- INNER RING -->
-        <!-- ========================= -->
-
-        <g id="innerRing" filter="url(#glow)">
-          <circle id="innerCircle" cx="400" cy="400" r="200" />
-        </g>
-
-        <!-- ========================= -->
-        <!-- SEGMENT RING -->
-        <!-- ========================= -->
-
-        <g id="segmentRing">
-          <!-- TOP -->
-
-          <path
-            class="segment"
-            d="M305 170
-                    A230 230 0 0 1 495 170"
-          />
-
-          <!-- RIGHT -->
-
-          <path
-            class="segment"
-            d="M630 305
-                    A230 230 0 0 1 630 495"
-          />
-
-          <!-- BOTTOM -->
-
-          <path
-            class="segment"
-            d="M495 630
-                    A230 230 0 0 1 305 630"
-          />
-
-          <!-- LEFT -->
-
-          <path
-            class="segment"
-            d="M170 495
-                    A230 230 0 0 1 170 305"
-          />
-        </g>
-
-        <!-- ========================= -->
-        <!-- INNER SEGMENTS -->
-        <!-- ========================= -->
-
-        <g id="innerSegments">
-          <path
-            class="smallSegment"
-            d="M330 220
-                    A180 180 0 0 1 470 220"
-          />
-
-          <path
-            class="smallSegment"
-            d="M580 330
-                    A180 180 0 0 1 580 470"
-          />
-
-          <path
-            class="smallSegment"
-            d="M470 580
-                    A180 180 0 0 1 330 580"
-          />
-
-          <path
-            class="smallSegment"
-            d="M220 470
-                    A180 180 0 0 1 220 330"
-          />
-
-          <!-- ========================= -->
-          <!-- CENTER RINGS -->
-          <!-- ========================= -->
-
-          <g id="centerRing" filter="url(#glow)">
-            <circle cx="400" cy="400" r="150" class="centerCircle" />
-
-            <circle cx="400" cy="400" r="145" class="centerCircleThin" />
-          </g>
+        <g id="innerRing">
+          <circle cx="100" cy="100" r="96" pathLength="360" stroke-dasharray="38 52" />
+          <circle cx="100" cy="100" r="96" pathLength="360" stroke-dasharray="2 10" />
         </g>
       </svg>
-      <div class="planetLabel">
-        <div class="labelTitle"></div>
-
-        <svg class="connector" width="170" height="70">
-          <defs>
-            <filter
-              id="detectorGlow"
-              x="-100%"
-              y="-100%"
-              width="100%"
-              height="100%"
-            >
-              <feGaussianBlur stdDeviation="6" result="blur" />
-
-              <feMerge>
-                <feMergeNode in="blur" />
-
-                <feMergeNode in="SourceGraphic" />
-              </feMerge>
-            </filter>
-          </defs>
-
-          <path
-            d="M0 10 H80 L120 50 H170"
-            class="detectorGlow"
-            filter="url(#detectorGlow)"
-          />
-
-          <path d="M0 10 H80 L120 50 H170" class="connectorPath" />
-        </svg>
-      </div>
+      <svg class="connector">
+        <path class="connectorPath" pathLength="1" />
+        <circle r="2" />
+      </svg>
+      <span class="labelTitle"></span>
     </div>
 
     <footer class="sceneControl">
@@ -252,6 +132,7 @@
         </svg>
       </div>
       <nav class="planet-gauge" aria-label="Navigator">
+        <div id="progress" aria-live="polite"></div>
         <div class="modes">
           <button data-mode="look">Look</button
           ><button data-mode="travel" aria-pressed="true">Travel</button

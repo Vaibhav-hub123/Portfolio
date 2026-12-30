@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { showHUD, hideHUD, playHUDAnimation } from "../Detector/Detector.js";
+import { createDirector } from "./director.js";
+
 import { openInfoPanel } from "../TAb_UI/logic/infoPanel.js";
 
 const STATE = {
@@ -12,7 +13,9 @@ const STATE = {
 }; // manages the state flow of the camera
 
 // Only this controller writes camera transforms. A redirect replaces the queued intent.
-export function setupInteractions(camera, canvas, planets) {
+export function setupInteractions(camera, canvas, planets, detector) {
+  const director = createDirector(camera, planets);
+  let guided = true;
   const origin = camera.position.clone(),
     home = camera.quaternion.clone();
   const from = new THREE.Vector3(),
@@ -21,38 +24,29 @@ export function setupInteractions(camera, canvas, planets) {
     end = new THREE.Vector3();
   const matrix = new THREE.Matrix4(),
     direction = new THREE.Vector3();
-  const ray = new THREE.Raycaster(),
-    mouse = new THREE.Vector2(),
-    sphere = new THREE.Sphere(),
-    hit = new THREE.Vector3();
   let state = STATE.IDLE,
     active = null,
     pending = null,
     elapsed = 0,
     looking = false,
     drag = null,
-    hover = null,
-    dirty = false,
-    inside = false,
+    turnDuration = 0.68,
+    keySpeed = 0,
     yaw = 0;
   const keys = new Set();
   const blocked = () =>
     document.querySelector("dialog[open]") ||
     document.body.classList.contains("quick");
-  function clear() {
-    if (hover) hideHUD();
-    hover = null;
-    canvas.style.cursor = "";
-  }
   function enter(next) {
     state = next;
     elapsed = 0;
     start.copy(camera.quaternion);
     from.copy(camera.position);
-    clear();
+    if (next !== STATE.IDLE || blocked()) detector.hide();
     keys.clear();
     yaw = 0;
-    drag = null;
+    if (next !== STATE.IDLE) drag = null;
+    keySpeed = 0;
     window.dispatchEvent(
       new CustomEvent("flight", {
         detail: {
@@ -67,11 +61,22 @@ export function setupInteractions(camera, canvas, planets) {
   function homeward(intent = null) {
     pending = intent;
     looking = false;
-    enter(STATE.RETURNING);
+    if (state !== STATE.RETURNING) enter(STATE.RETURNING);
+    else window.dispatchEvent(new CustomEvent("flight", { detail: { state } }));
   }
   function route(name, look = false) {
+    if (director.busy) {
+      pending = { name, look };
+      return;
+    }
     const planet = planets.find((p) => p.userData.name === name);
     if (!planet) return;
+    if (
+      active === planet &&
+      looking === look &&
+      (state === STATE.ROTATING || state === STATE.WAITING)
+    )
+      return;
     if (state === STATE.RETURNING) {
       pending = { name, look };
       window.dispatchEvent(
@@ -91,49 +96,31 @@ export function setupInteractions(camera, canvas, planets) {
     end
       .copy(planet.position)
       .addScaledVector(direction, -(planet.userData.approachDistance || 10));
+    const angle = camera.quaternion.angleTo(target);
+    turnDuration =
+      angle < 0.001 ? 0 : Math.min(0.83, 0.22 + 0.28 * Math.sqrt(angle));
     enter(STATE.ROTATING);
   }
   function manual(delta) {
-    if (state !== STATE.IDLE) return;
+    if (guided || director.busy || state !== STATE.IDLE) return;
     if (active) {
       active = null;
       looking = false;
       enter(STATE.IDLE);
     }
     yaw += delta;
-    dirty = true;
-  }
-  function pick(e) {
-    if (e)
-      mouse.set(
-        (e.clientX / innerWidth) * 2 - 1,
-        1 - (e.clientY / innerHeight) * 2,
-      );
-    camera.updateMatrixWorld();
-    ray.setFromCamera(mouse, camera);
-    let best = null,
-      min = Infinity;
-    for (const planet of planets) {
-      sphere.set(planet.position, planet.userData.size * 1.04);
-      if (
-        ray.ray.intersectSphere(sphere, hit) &&
-        hit.distanceToSquared(camera.position) < min
-      ) {
-        min = hit.distanceToSquared(camera.position);
-        best = planet;
-      }
-    }
-    return best;
   }
   canvas.onwheel = (e) => {
+    if (guided) return;
     e.preventDefault();
     manual(-e.deltaY * 0.002);
   };
   canvas.onpointerdown = (e) => {
+    if (guided || director.busy || state !== STATE.IDLE) return;
     if (!e.isPrimary || e.button !== 0) return;
     canvas.setPointerCapture(e.pointerId);
     drag = {
-      planet: pick(e),
+      planet: detector.click(e),
       x: e.clientX,
       y: e.clientY,
       last: e.clientX,
@@ -142,12 +129,6 @@ export function setupInteractions(camera, canvas, planets) {
   };
   canvas.onpointermove = (e) => {
     if (!e.isPrimary) return;
-    inside = true;
-    dirty = true;
-    mouse.set(
-      (e.clientX / innerWidth) * 2 - 1,
-      1 - (e.clientY / innerHeight) * 2,
-    );
     if (!drag) return;
     drag.moved ||= Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6;
     if (drag.moved) manual((e.clientX - drag.last) * 0.005);
@@ -166,16 +147,10 @@ export function setupInteractions(camera, canvas, planets) {
     drag = null;
   };
   canvas.onlostpointercapture = () => (drag = null);
-  window.addEventListener("resize", () => {
-    dirty = true;
-  });
-  canvas.onpointerleave = () => {
-    inside = false;
-    clear();
-  };
   window.addEventListener("blur", () => keys.clear());
   window.addEventListener("keydown", (e) => {
     if (
+      guided ||
       blocked() ||
       e.altKey ||
       e.ctrlKey ||
@@ -193,6 +168,15 @@ export function setupInteractions(camera, canvas, planets) {
   });
   window.addEventListener("keyup", (e) => keys.delete(e.key));
   function update(dt, reduced) {
+    if (director.update(dt, reduced)) {
+      if (!director.busy && pending) {
+        const next = pending;
+        pending = null;
+        route(next.name, next.look);
+      }
+      return;
+    }
+    if (guided) return;
     elapsed += dt;
     const ease = (duration) => {
       const t = reduced ? 1 : Math.min(1, elapsed / duration);
@@ -200,13 +184,21 @@ export function setupInteractions(camera, canvas, planets) {
     };
     switch (state) {
       case STATE.ROTATING: {
-        const t = ease(0.68);
+        const t = turnDuration ? ease(turnDuration) : 1;
         camera.quaternion.slerpQuaternions(start, target, t);
-        if (t === 1) enter(looking ? STATE.IDLE : STATE.WAITING);
+        if (t === 1) {
+          const remaining = elapsed - turnDuration;
+          enter(looking ? STATE.IDLE : STATE.WAITING);
+          if (!looking) elapsed = Math.max(0, remaining);
+        }
         break;
       }
       case STATE.WAITING:
-        if (reduced || elapsed >= 0.22) enter(STATE.TRAVELLING);
+        if (reduced || elapsed >= 0.065) {
+          const remaining = elapsed - 0.065;
+          enter(STATE.TRAVELLING);
+          elapsed = Math.max(0, remaining);
+        }
         break;
       case STATE.TRAVELLING: {
         const t = ease(1.22);
@@ -233,43 +225,45 @@ export function setupInteractions(camera, canvas, planets) {
       case STATE.IDLE: {
         if (blocked()) {
           keys.clear();
-          clear();
+          detector.hide();
           break;
         }
-        if (keys.has("a") || keys.has("ArrowLeft")) yaw += dt * 1.25;
-        if (keys.has("d") || keys.has("ArrowRight")) yaw -= dt * 1.25;
-        if (Math.abs(yaw) > 0.00001) {
-          const step = yaw * (reduced ? 1 : 1 - Math.exp(-12 * dt));
-          camera.rotateOnWorldAxis(camera.up, step);
-          yaw -= step;
-          dirty = true;
-        }
-        if (!dirty || !inside || drag) break;
-        dirty = false;
-        const p = pick();
-        if (p !== hover) {
-          clear();
-          hover = p;
-          if (p) {
-            playHUDAnimation(p);
-            canvas.style.cursor = "pointer";
-          }
-        }
-        if (p) showHUD(p, camera);
+        const input =
+          Number(keys.has("a") || keys.has("ArrowLeft")) -
+          Number(keys.has("d") || keys.has("ArrowRight"));
+        // Integrate smoothed key velocity analytically, independent of frame rate.
+        const speed = input * 1.25,
+          gain = reduced ? 1 : -Math.expm1(-16 * dt);
+        const keyStep =
+          speed * dt + (reduced ? 0 : ((keySpeed - speed) * gain) / 16);
+        keySpeed += (speed - keySpeed) * gain;
+        const step = yaw * gain;
+        yaw -= step;
+        if (Math.abs(step + keyStep) > 1e-8)
+          camera.rotateOnWorldAxis(camera.up, step + keyStep);
         break;
       }
     }
   }
   return {
-    route,
-    update,
-    home: () => homeward(),
-    reset() {
-      camera.position.copy(origin);
-      camera.quaternion.copy(home);
-      active = pending = null;
+    compose(free, name) {
+      guided = !free;
+      active = pending = drag = null;
       looking = false;
       enter(STATE.IDLE);
+      detector.hide();
+      director.compose(free, name);
+    },
+    resize: () => director.resize(),
+    route,
+    update,
+    canHover: () =>
+      !guided && !director.busy && state === STATE.IDLE && !blocked(),
+    home() {
+      if (director.busy) {
+        pending = null;
+        director.compose(true, "origin");
+      } else homeward();
     },
   };
 }
